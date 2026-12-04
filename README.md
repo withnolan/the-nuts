@@ -2,7 +2,9 @@
 
 Hackathon project by team **The Nuts** for the AWS Student Builder Group at UC3M.
 
-> 🚧 Work in progress. This README will be updated as the project takes shape.
+> ⚠️ **La demo está desactivada / The demo is offline.** Los recursos de AWS se borraron después del hackathon (4 de diciembre de 2026). El código sigue aquí y se puede volver a desplegar con la plantilla SAM de [`backend/`](backend/). Puedes ver cómo funcionaba en el [vídeo de la demo](frontend/public/demo.mp4).
+>
+> Para cualquier cosa / For anything: **shengyu.chan7@gmail.com** · **100580374@gmail.com** · [LinkedIn](https://linkedin.com/in/shengyu-nolan-chen)
 
 ## The challenge
 
@@ -34,7 +36,7 @@ The full plan (features, payment flows, data model, scope and demo script) is in
 
 ## Live demo
 
-**https://main.d9rfy4jjfger3.amplifyapp.com** (Stripe test mode: card `4242 4242 4242 4242`, any future date, any CVC). Admin dashboard: `/admin`.
+**Offline** since 4 December 2026 (AWS resources deleted after the hackathon). Watch the [1-minute demo video](frontend/public/demo.mp4) instead. It was at `https://main.d9rfy4jjfger3.amplifyapp.com` (Stripe test mode).
 
 ## Challenge module
 
