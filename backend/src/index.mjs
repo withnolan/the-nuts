@@ -102,10 +102,13 @@ async function stripeWebhook(event) {
     return json(400, { error: 'invalid_signature' });
   }
   const evt = JSON.parse(raw);
-  if (evt.type !== 'checkout.session.completed') return json(200, { ignored: evt.type });
+  // async_payment_succeeded covers slower payment methods that confirm after the session completes.
+  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(evt.type)) {
+    return json(200, { ignored: evt.type });
+  }
 
   const s = evt.data.object;
-  // Cards confirm instantly; anything not yet paid (e.g. bank debits) is not counted.
+  // Only paid sessions count; an unpaid one is recorded later by async_payment_succeeded.
   if (s.payment_status !== 'paid' || s.metadata?.type !== 'MEMBERSHIP') return json(200, { ignored: 'not_paid_membership' });
 
   const email = (s.metadata.email || '').toLowerCase();
