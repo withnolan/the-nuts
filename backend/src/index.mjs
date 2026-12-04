@@ -9,13 +9,13 @@ const sm = new SecretsManagerClient({});
 const { MEMBERS_TABLE, PAYMENTS_TABLE, SECRET_ID, SITE_URL, MEMBERSHIP_NAME, CURRENCY, YEAR_END } = process.env;
 const PRICE_CENTS = Number(process.env.PRICE_CENTS);
 
-let secrets; // cached per Lambda container
+let secrets; // cached per Lambda container, but only once both keys are filled in
 async function getSecrets() {
-  if (!secrets) {
-    const r = await sm.send(new GetSecretValueCommand({ SecretId: SECRET_ID }));
-    secrets = JSON.parse(r.SecretString);
-  }
-  return secrets;
+  if (secrets) return secrets;
+  const r = await sm.send(new GetSecretValueCommand({ SecretId: SECRET_ID }));
+  const s = JSON.parse(r.SecretString);
+  if (s.stripeSecretKey && s.webhookSecret) secrets = s;
+  return s;
 }
 
 const json = (statusCode, body) => ({
