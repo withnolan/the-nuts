@@ -108,8 +108,11 @@ Resources:
         Settings: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /public/settings } }
         Checkout: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /checkout/membership } }
         Webhook: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /stripe/webhook } }
+        Events: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /public/events } }
+        CheckoutEvent: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /checkout/event } }
         Stats: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /admin/stats, Auth: { Authorizer: Admin } } }
         Members: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /admin/members, Auth: { Authorizer: Admin } } }
+        AdminEvents: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /admin/events, Auth: { Authorizer: Admin } } }
 
 Outputs:
   ApiUrl:
