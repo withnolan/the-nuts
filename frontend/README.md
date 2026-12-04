@@ -2,6 +2,28 @@
 
 The React site: the public "Hazte socio" page and the admin dashboard. **Spanish and English, with a language switch.** Everything AWS is Nolan's (`backend/`).
 
+## Status
+
+Built: public page, admin login + dashboard, Spanish/English switch. Tested in a browser against the live API (public settings) and with sample data (dashboard).
+
+**Run it locally** (Node 20+):
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Open <http://localhost:5173> (public page) and <http://localhost:5173/admin> (dashboard). The admin page is downloaded only when opened, so the public page stays small.
+
+**Build for Amplify Hosting:**
+
+```bash
+cd frontend && npm run build
+```
+
+Publish `frontend/dist`. For `/admin` to work after a page reload, add this rewrite in Amplify (*Hosting › Rewrites and redirects*): source `/admin`, target `/index.html`, type `200 (Rewrite)`. Without it, `/#/admin` still works.
+
+Files: `src/i18n.js` (all texts, ES + EN), `src/PublicPage.jsx`, `src/AdminPage.jsx` (login, dashboard, 5-second refresh), `src/api.js` (public API calls), `src/styles.css`.
+
 ## 45-minute scope
 
 1. **Public page `/`:** membership name and price, a form (name + email), and the button "Hazte socio" / "Become a member".

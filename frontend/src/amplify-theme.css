@@ -1,0 +1,21 @@
+/* Amplify login box in our colours. Loaded after Amplify's own CSS and with the
+   same selector, so these values win. */
+:root,
+[data-amplify-theme] {
+  --amplify-colors-primary-10: var(--info-bg);
+  --amplify-colors-primary-20: #d3e0f2;
+  --amplify-colors-primary-40: #8fa9cc;
+  --amplify-colors-primary-60: #4d6f99;
+  --amplify-colors-primary-80: var(--brand);
+  --amplify-colors-primary-90: var(--brand-strong);
+  --amplify-colors-primary-100: var(--brand-strong);
+  --amplify-fonts-default-variable: inherit;
+  --amplify-fonts-default-static: inherit;
+  --amplify-components-authenticator-router-border-color: var(--line);
+  --amplify-components-authenticator-router-box-shadow: 0 1px 3px rgb(16 24 40 / 0.08);
+}
+
+[data-amplify-authenticator] [data-amplify-router] {
+  border-radius: var(--radius);
+  overflow: hidden;
+}

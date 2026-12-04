@@ -1,0 +1,23 @@
+// Amounts arrive in cents. Dates are shown in UTC: the backend stores the
+// academic-year end as 23:59:59 UTC, which in Spain is already the next day.
+export const money = (cents, currency, locale) =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency: (currency || 'eur').toUpperCase() }).format(
+    (cents || 0) / 100,
+  );
+
+export const date = (iso, locale) =>
+  iso
+    ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(iso),
+      )
+    : '—';
+
+export const shortDate = (iso, locale) =>
+  iso
+    ? new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(iso),
+      )
+    : '—';
+
+export const time = (d, locale) =>
+  new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(d);
