@@ -22,7 +22,7 @@ npm create vite@latest . -- --template react
 npm install aws-amplify @aws-amplify/ui-react
 ```
 
-Config values go in `frontend/.env` (none of them are secret; Nolan sends the real values):
+Config values are already in `frontend/.env` (real, live values; none of them are secret):
 
 ```
 VITE_API_URL=https://XXXX.execute-api.eu-north-1.amazonaws.com
