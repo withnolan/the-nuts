@@ -28,7 +28,9 @@ SEA needs its own online platform. In this hackathon each team picks **one modul
 
 ## What it does
 
-_TODO: one or two sentences describing the problem we solve and how._
+A fees and payments platform for **SEA (Spanish Entrepreneurship Association)**. People can pay a yearly fee to become a **socio** (member), and members get a discount on event tickets. All payments go through **Stripe**, and an admin dashboard shows SEA who has paid, what has been collected and which memberships are about to expire.
+
+The full plan (features, payment flows, data model, scope and demo script) is in [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Live demo
 
@@ -38,15 +40,40 @@ _TODO: add the deployed URL once it's live._
 
 **Module 5: Panel de cuotas** (Fees dashboard): tracking members' fees and payments.
 
+We track the money; membership status is derived from the payment.
+
 ## Built with
 
 - **AWS** (Region `eu-north-1`, Stockholm)
-  - _TODO: list the AWS services used, e.g. Amplify, Lambda, DynamoDB_
-- _TODO: frameworks and languages_
+  - **Amplify Hosting**: hosts the web frontend
+  - **Cognito**: login for the admin dashboard only (one admin account, no roles)
+  - **API Gateway + Lambda**: Checkout creation, Stripe webhook, dashboard data
+  - **DynamoDB**: members, events, payments and settings
+  - **Secrets Manager or SSM Parameter Store**: Stripe secret key and webhook signing secret
+- **Stripe** (test mode): Checkout for memberships and event tickets, webhooks for payment confirmation
+- **React** frontend (planned)
+
+> **Stack not final.** The list above is the plan in [`docs/PLAN.md`](docs/PLAN.md). The existing [`pagos/`](pagos/) backend uses **FastAPI + PostgreSQL** instead of Lambda + DynamoDB; we still need to pick one (see "Payments with Stripe" below).
 
 ## Architecture
 
-_TODO: a short description or diagram of how the pieces fit together._
+Planned design (see [`docs/PLAN.md`](docs/PLAN.md) for details):
+
+```mermaid
+flowchart LR
+  user[Visitor / member] -->|Join or buy ticket| web[React site on Amplify]
+  admin[SEA admin] -->|Logs in via Cognito| web
+  web -->|API calls| api[API Gateway]
+  api --> lambda[Lambda functions]
+  lambda -->|Create Checkout session| stripe[Stripe]
+  user -->|Pays on Stripe Checkout| stripe
+  stripe -->|Webhook: payment completed| api
+  lambda <--> db[(DynamoDB)]
+```
+
+- Public endpoints create Stripe Checkout sessions. The **backend** decides the ticket price (member or general), never the browser.
+- Stripe calls a webhook after each successful payment, and a Lambda records it in DynamoDB.
+- Admin endpoints are protected by a Cognito authorizer on API Gateway. The webhook is not behind Cognito; it is protected by verifying Stripe's signature instead.
 
 ## Getting started
 
