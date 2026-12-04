@@ -1,7 +1,113 @@
 # frontend/ (owner: Leo)
 
-The React site: public pages ("Hazte socio", events, success and cancel) and the admin dashboard with Cognito login. Also Stripe test-mode setup, seed data and docs.
+The React site: the public "Hazte socio" page and the admin dashboard. **Spanish and English, with a language switch.** Everything AWS is Nolan's (`backend/`).
 
-What to build and why: [docs/PLAN.md](../docs/PLAN.md), sections 3 (user flows), 4 (admin dashboard), 5 (settings), 7 (API) and "Splitting the work".
+## 45-minute scope
 
-Until the API is live, build against fake data shaped like section 7. The API URL and Cognito IDs come from Nolan.
+1. **Public page `/`:** membership name and price, a form (name + email), and the button "Hazte socio" / "Become a member".
+2. **Admin page `/admin`:** login + dashboard (KPI cards, countdown banner, members table).
+3. **Language switch ES / EN:** keep all text in one object per language. If time is short, drop English first.
+
+Cut for now (README "next steps"): events and tickets, settings screen, CSV export.
+
+## Setup
+
+Vite + React:
+
+```bash
+npm create vite@latest . -- --template react
+```
+
+```bash
+npm install aws-amplify @aws-amplify/ui-react
+```
+
+Config values go in `frontend/.env` (none of them are secret; Nolan sends the real values):
+
+```
+VITE_API_URL=https://XXXX.execute-api.eu-north-1.amazonaws.com
+VITE_USER_POOL_ID=eu-north-1_XXXX
+VITE_USER_POOL_CLIENT_ID=XXXX
+```
+
+**Never put the Stripe secret key (`sk_test_...`) in the frontend or the repo.** The frontend never talks to Stripe directly.
+
+## API (the contract with the backend)
+
+All responses are JSON. Amounts are in **cents** (`3000` = €30,00).
+
+### `GET /public/settings` (no login)
+
+```json
+{ "membershipName": "Socio", "priceCents": 3000, "currency": "eur", "validUntil": "2027-08-31T23:59:59.000Z" }
+```
+
+### `POST /checkout/membership` (no login)
+
+Body: `{ "name": "Ana García", "email": "ana@example.com" }`
+
+- `200` → `{ "url": "https://checkout.stripe.com/..." }` → do `window.location.href = url`
+- `409` → `{ "error": "already_member", "validUntil": "..." }` → show "Ya eres socio hasta el 31/08/2027"
+- `400` → `{ "error": "invalid_name" | "invalid_email" }`
+
+After paying, Stripe sends the user back to the site root:
+
+- `/?pago=ok` → show "¡Pago recibido! Ya eres socio." (the dashboard updates a few seconds later)
+- `/?pago=cancelado` → show "Pago cancelado."
+
+Test card: `4242 4242 4242 4242`, any future date, any CVC.
+
+### Admin endpoints (login required)
+
+Send the Cognito token: header `Authorization: Bearer <idToken>`.
+
+```js
+import { fetchAuthSession } from 'aws-amplify/auth';
+const token = (await fetchAuthSession()).tokens.idToken.toString();
+const res = await fetch(`${import.meta.env.VITE_API_URL}/admin/stats`, { headers: { Authorization: `Bearer ${token}` } });
+```
+
+`GET /admin/stats`:
+
+```json
+{
+  "activeMembers": 12, "notRenewed": 5, "expired": 3,
+  "revenueThisYearCents": 36000, "currency": "eur",
+  "yearEnd": "2027-08-31T23:59:59.000Z", "daysUntilYearEnd": 270
+}
+```
+
+`GET /admin/members` (newest payment first):
+
+```json
+[
+  { "name": "Ana García", "email": "ana@example.com", "status": "active",
+    "joinedAt": "...", "paidAt": "...", "validUntil": "2027-08-31T23:59:59.000Z", "totalSpentCents": 3000 }
+]
+```
+
+`status` is `active`, `not_renewed` (member last year, hasn't paid this year) or `expired`.
+
+Refresh the dashboard every 5 seconds so new members appear live during the demo.
+
+## Login (admin only)
+
+```jsx
+import { Amplify } from 'aws-amplify';
+import { Authenticator } from '@aws-amplify/ui-react';
+import '@aws-amplify/ui-react/styles.css';
+
+Amplify.configure({
+  Auth: { Cognito: {
+    userPoolId: import.meta.env.VITE_USER_POOL_ID,
+    userPoolClientId: import.meta.env.VITE_USER_POOL_CLIENT_ID,
+  } },
+});
+
+// Wrap only the admin page; hide sign-up (accounts are created by Nolan).
+<Authenticator hideSignUp>{({ signOut }) => <Dashboard onSignOut={signOut} />}</Authenticator>
+```
+
+## Deploying
+
+Run `npm run build` and tell Nolan; he publishes `frontend/dist` to Amplify Hosting. Because it's a single-page app, use query params (`/?pago=ok`) or one `/admin` route.

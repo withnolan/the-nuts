@@ -1,0 +1,128 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: The Nuts - SEA membership fees (Module 5). Region eu-north-1.
+
+Parameters:
+  MembershipName:
+    Type: String
+    Default: Socio
+  PriceCents:
+    Type: Number
+    Default: 3000
+  YearEnd:
+    Type: String
+    Default: '08-31'
+    Description: Month-day when every membership ends.
+
+Resources:
+  MembersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: email, AttributeType: S }]
+      KeySchema: [{ AttributeName: email, KeyType: HASH }]
+
+  PaymentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: paymentId, AttributeType: S }]
+      KeySchema: [{ AttributeName: paymentId, KeyType: HASH }]
+
+  # Value is set by hand in the console: {"stripeSecretKey":"sk_test_...","webhookSecret":"whsec_..."}
+  StripeSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Stripe test keys for The Nuts
+      SecretString: '{"stripeSecretKey":"","webhookSecret":""}'
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: true }
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+
+  Site:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: the-nuts
+      Platform: WEB
+      CustomRules: # single-page app: send every page route to index.html
+        - Source: '</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp)$)([^.]+$)/>'
+          Target: /index.html
+          Status: '200'
+
+  SiteBranch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt Site.AppId
+      BranchName: main
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [authorization, content-type]
+      Auth:
+        Authorizers:
+          Admin:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+              audience: [!Ref UserPoolClient]
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: index.handler
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 15
+      Environment:
+        Variables:
+          MEMBERS_TABLE: !Ref MembersTable
+          PAYMENTS_TABLE: !Ref PaymentsTable
+          SECRET_ID: !Ref StripeSecret
+          SITE_URL: !Sub https://main.${Site.DefaultDomain}
+          MEMBERSHIP_NAME: !Ref MembershipName
+          PRICE_CENTS: !Ref PriceCents
+          CURRENCY: eur
+          YEAR_END: !Ref YearEnd
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref MembersTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref PaymentsTable }
+        - AWSSecretsManagerGetSecretValuePolicy: { SecretArn: !Ref StripeSecret }
+      Events:
+        Settings: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /public/settings } }
+        Checkout: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /checkout/membership } }
+        Webhook: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /stripe/webhook } }
+        Stats: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /admin/stats, Auth: { Authorizer: Admin } } }
+        Members: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /admin/members, Auth: { Authorizer: Admin } } }
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com
+  WebhookUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com/stripe/webhook
+  SiteUrl:
+    Value: !Sub https://main.${Site.DefaultDomain}
+  AmplifyAppId:
+    Value: !GetAtt Site.AppId
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  StripeSecretName:
+    Value: !Ref StripeSecret
