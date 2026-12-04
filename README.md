@@ -64,7 +64,7 @@ _TODO: how the app is deployed to AWS._
 ## Team
 
 - Shengyu Nolan Chen
-- He Ye
+- He Ye (Leo)
 
 ---
 
@@ -187,6 +187,45 @@ In Claude Code, send these as **two separate messages**:
 ```
 
 Then start a new session (or run `/reload-plugins`) and try `/ponytail-help`. Its hooks need **Node.js** installed.
+
+## Payments with Stripe (`pagos/`)
+
+`pagos/` is a ready-made Stripe payments backend (FastAPI + PostgreSQL, 52 tests), adapted from a generic template. Full instructions in Spanish: [pagos/README.md](pagos/README.md). Security notes: [pagos/SEGURIDAD.md](pagos/SEGURIDAD.md).
+
+How it maps to **Module 5, Panel de cuotas**:
+
+| Fees need | What the template gives |
+|---|---|
+| Monthly membership fee | Stripe subscription via `POST /pagos/checkout` with a monthly price |
+| One-off fee | Same endpoint with a one-time price |
+| Is this member up to date? | `GET /suscripciones/estado` → `has_access`, status, period end |
+| Member's payment history | `GET /pagos/mis-pagos` |
+| Member changes card / cancels | `POST /pagos/portal` (Stripe customer portal) |
+| Payment confirmed, failed, refunded | `POST /webhooks/stripe` keeps the database in sync |
+
+Not included yet (what we still build for the dashboard): an admin view listing **all** members and their fee status, and the frontend pages.
+
+Rules:
+
+- Use Stripe **test mode** only (`sk_test_` / `rk_test_` keys, test card `4242 4242 4242 4242`).
+- Keys go in `pagos/backend/.env`, which is git-ignored. **Never commit real keys**; this repository is public.
+- The browser never sends amounts, only a `price_id` from the allow-list `STRIPE_ALLOWED_PRICE_IDS`.
+- A payment counts as done only when the webhook says so, not when the user lands on the success page.
+- On AWS: App Runner is **not** available in `eu-north-1`, so the backend needs another option (e.g. Lambda or ECS).
+
+Quick start (needs Python 3.11+, Docker and the Stripe CLI):
+
+```bash
+cd pagos && docker compose up -d
+```
+
+```bash
+cd pagos/backend && python -m venv .venv && source .venv/bin/activate && pip install -r requirements-dev.txt && cp .env.example .env
+```
+
+```bash
+cd pagos/backend && pytest
+```
 
 ## Reminders
 
