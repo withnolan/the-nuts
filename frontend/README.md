@@ -22,7 +22,9 @@ cd frontend && npm run build
 
 Publish `frontend/dist`. For `/admin` to work after a page reload, add this rewrite in Amplify (*Hosting › Rewrites and redirects*): source `/admin`, target `/index.html`, type `200 (Rewrite)`. Without it, `/#/admin` still works.
 
-Files: `src/i18n.js` (all texts, ES + EN), `src/PublicPage.jsx`, `src/AdminPage.jsx` (login, dashboard, 5-second refresh), `src/api.js` (public API calls), `src/styles.css`.
+Files: `src/i18n.js` (all texts, ES + EN), `src/PublicPage.jsx`, `src/MemberCard.jsx` (the live member card), `src/AdminPage.jsx` (login, dashboard, 5-second refresh, new-member toast), `src/motion.js` (card tilt, number count-up), `src/api.js` (public API calls), `src/styles.css`.
+
+Design: warm paper background, ink black and one orange accent; Instrument Serif for headlines, Geist for text, Geist Mono for small labels (all bundled, no external font requests). Motion only where it means something: page entrance, the card that follows the pointer and gets a "Paid" stamp after paying, counters that tick up and rows that flash when someone pays. Everything respects "reduce motion" in the OS settings, and the card tilt is off on touch screens.
 
 ## 45-minute scope
 

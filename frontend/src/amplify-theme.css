@@ -1,21 +1,48 @@
-/* Amplify login box in our colours. Loaded after Amplify's own CSS and with the
+/* Amplify login box in our style. Loaded after Amplify's own CSS and with the
    same selector, so these values win. */
 :root,
 [data-amplify-theme] {
-  --amplify-colors-primary-10: var(--info-bg);
-  --amplify-colors-primary-20: #d3e0f2;
-  --amplify-colors-primary-40: #8fa9cc;
-  --amplify-colors-primary-60: #4d6f99;
-  --amplify-colors-primary-80: var(--brand);
-  --amplify-colors-primary-90: var(--brand-strong);
-  --amplify-colors-primary-100: var(--brand-strong);
-  --amplify-fonts-default-variable: inherit;
-  --amplify-fonts-default-static: inherit;
-  --amplify-components-authenticator-router-border-color: var(--line);
-  --amplify-components-authenticator-router-box-shadow: 0 1px 3px rgb(16 24 40 / 0.08);
+  --amplify-colors-primary-10: #efe9dd;
+  --amplify-colors-primary-20: #e2dacb;
+  --amplify-colors-primary-40: #a79f91;
+  --amplify-colors-primary-60: #4a443b;
+  --amplify-colors-primary-80: #16130f;
+  --amplify-colors-primary-90: #000;
+  --amplify-colors-primary-100: #000;
+  --amplify-fonts-default-variable: 'Geist Variable', system-ui, sans-serif;
+  --amplify-fonts-default-static: 'Geist Variable', system-ui, sans-serif;
+  --amplify-colors-font-primary: #16130f;
+  --amplify-colors-font-secondary: #4a443b;
+  --amplify-colors-border-primary: rgb(22 19 15 / 0.22);
+  --amplify-colors-border-focus: #16130f;
+  --amplify-components-fieldcontrol-border-radius: 12px;
+  --amplify-components-fieldcontrol-focus-box-shadow: 0 0 0 4px rgb(22 19 15 / 0.08);
+  --amplify-components-button-border-radius: 12px;
+  --amplify-components-button-primary-background-color: #16130f;
+  --amplify-components-button-primary-hover-background-color: #000;
+  --amplify-components-button-link-color: #4a443b;
+  --amplify-components-button-link-hover-color: #16130f;
+  --amplify-components-button-link-hover-background-color: transparent;
+  --amplify-components-authenticator-router-border-width: 0;
+  --amplify-components-authenticator-router-box-shadow: none;
+  --amplify-components-authenticator-router-background-color: transparent;
+  --amplify-components-authenticator-form-padding: 2rem 2rem 1.5rem;
 }
 
-[data-amplify-authenticator] [data-amplify-router] {
-  border-radius: var(--radius);
-  overflow: hidden;
+.login-box [data-amplify-authenticator] {
+  display: block;
+}
+
+.login-box [data-amplify-authenticator] [data-amplify-container] {
+  width: 100%;
+}
+
+.login-box .amplify-button--primary {
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 200ms ease;
+}
+
+.login-box .amplify-button--primary:active {
+  transform: scale(0.98);
 }

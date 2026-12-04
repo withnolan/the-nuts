@@ -21,3 +21,11 @@ export const shortDate = (iso, locale) =>
 
 export const time = (d, locale) =>
   new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(d);
+
+// 31.08.2027, for the member card.
+export const dotDate = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
+};

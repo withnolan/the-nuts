@@ -1,20 +1,25 @@
-// Top bar shared by both pages: brand, page-specific actions, language switch.
-export function Header({ t, onToggleLang, children }) {
+// Top bar shared by both pages: wordmark, page-specific actions, language switch.
+export function Header({ t, lang, onToggleLang, children }) {
   return (
     <header className="header">
-      <a className="brand" href="/">
-        <span className="brand-mark">{t.brand}</span>
-        <span className="brand-name">{t.brandFull}</span>
+      <a className="wordmark" href="/" aria-label={`SEA · ${t.brandFull}`}>
+        SEA<span className="wordmark-dot">.</span>
+        <span className="wordmark-full">{t.brandFull}</span>
       </a>
       <div className="header-actions">
         {children}
         <button
           type="button"
-          className="btn-ghost"
+          className="lang-switch"
           onClick={onToggleLang}
-          lang={t.langName === 'English' ? 'en' : 'es'}
+          aria-label="Cambiar idioma / Change language"
         >
-          {t.langName}
+          <span className={lang === 'es' ? 'on' : ''} lang="es">
+            ES
+          </span>
+          <span className={lang === 'en' ? 'on' : ''} lang="en">
+            EN
+          </span>
         </button>
       </div>
     </header>

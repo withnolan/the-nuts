@@ -25,6 +25,6 @@ export default function App() {
       <AdminPage t={t} lang={lang} onToggleLang={toggleLang} />
     </Suspense>
   ) : (
-    <PublicPage t={t} onToggleLang={toggleLang} />
+    <PublicPage t={t} lang={lang} onToggleLang={toggleLang} />
   );
 }

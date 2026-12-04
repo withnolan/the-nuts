@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Amplify } from 'aws-amplify';
 import { fetchAuthSession } from 'aws-amplify/auth';
 import { I18n } from 'aws-amplify/utils';
@@ -7,6 +7,8 @@ import { Authenticator, useAuthenticator } from '@aws-amplify/ui-react';
 import '@aws-amplify/ui-react/styles.css';
 import './amplify-theme.css';
 import { money, date, shortDate, time } from './format.js';
+import { courseLabel } from './i18n.js';
+import { useCountUp } from './motion.js';
 import { Header } from './Header.jsx';
 
 Amplify.configure({
@@ -25,6 +27,7 @@ I18n.putVocabulariesForLanguage('es', {
   Email: 'Correo electrónico',
   'Enter your Email': 'Escribe tu correo electrónico',
   'Enter your Password': 'Escribe tu contraseña',
+  'Forgot your password?': '¿Has olvidado tu contraseña?',
 });
 
 const API = import.meta.env.VITE_API_URL;
@@ -54,8 +57,8 @@ function AdminShell({ t, lang, onToggleLang }) {
   const signedIn = authStatus === 'authenticated';
   I18n.setLanguage(lang);
   return (
-    <div className="page">
-      <Header t={t} onToggleLang={onToggleLang}>
+    <div className={`page ${signedIn ? 'paper' : 'login-page'}`}>
+      <Header t={t} lang={lang} onToggleLang={onToggleLang}>
         <a className="btn-ghost hide-sm" href="/">
           {t.viewSite}
         </a>
@@ -65,13 +68,27 @@ function AdminShell({ t, lang, onToggleLang }) {
           </button>
         )}
       </Header>
-      {signedIn ? (
+      {/* While Amplify checks for a saved session, show nothing instead of flashing the login. */}
+      {authStatus === 'configuring' ? null : signedIn ? (
         <Dashboard t={t} />
       ) : (
-        // Accounts are created by Nolan in Cognito, so sign-up is hidden.
-        // key={lang} re-renders the login texts when the language changes.
-        <main className="auth">
-          <Authenticator hideSignUp key={lang} />
+        <main className="login">
+          <div className="login-intro">
+            <p className="eyebrow rise" style={{ '--d': '0ms' }}>
+              SEA<span className="wordmark-dot">.</span>
+            </p>
+            <h1 className="display rise" style={{ '--d': '60ms' }}>
+              {t.loginTitle}
+            </h1>
+            <p className="lead rise" style={{ '--d': '140ms' }}>
+              {t.loginLead}
+            </p>
+          </div>
+          <div className="login-box rise" style={{ '--d': '200ms' }}>
+            {/* Accounts are created by Nolan in Cognito, so sign-up is hidden.
+                key={lang} re-renders the login texts when the language changes. */}
+            <Authenticator hideSignUp key={lang} />
+          </div>
         </main>
       )}
     </div>
@@ -84,6 +101,9 @@ function Dashboard({ t }) {
   const [updatedAt, setUpdatedAt] = useState(null);
   const [error, setError] = useState(null); // 'session' | 'load'
   const [filter, setFilter] = useState('all');
+  const [fresh, setFresh] = useState(() => new Set()); // emails that just paid
+  const [toasts, setToasts] = useState([]);
+  const known = useRef(null); // emails + paidAt seen in the previous poll
 
   // Poll every 5 s so new members show up live during the demo.
   useEffect(() => {
@@ -93,6 +113,16 @@ function Dashboard({ t }) {
       try {
         const [s, m] = await Promise.all([adminGet('/admin/stats'), adminGet('/admin/members')]);
         if (stopped) return;
+        // Anyone with a new payment since the last poll gets highlighted.
+        const keys = new Map(m.map((x) => [x.email, x.paidAt]));
+        if (known.current) {
+          const news = m.filter((x) => known.current.get(x.email) !== x.paidAt);
+          if (news.length) {
+            setFresh(new Set(news.map((x) => x.email)));
+            setToasts((ts) => [...ts, ...news.map((x) => ({ id: `${x.email}-${x.paidAt}`, name: x.name }))]);
+          }
+        }
+        known.current = keys;
         setStats(s);
         setMembers(m);
         setUpdatedAt(new Date());
@@ -109,15 +139,30 @@ function Dashboard({ t }) {
     };
   }, []);
 
+  const dismissToast = (id) => setToasts((ts) => ts.filter((x) => x.id !== id));
+
   const counts = { all: members?.length ?? 0 };
   for (const s of STATUSES) counts[s] = members?.filter((m) => m.status === s).length ?? 0;
   const shown = filter === 'all' ? members : members?.filter((m) => m.status === filter);
+  const yearDone = stats ? Math.min(1, Math.max(0, 1 - stats.daysUntilYearEnd / 365)) : 0;
 
   return (
     <main className="admin">
       <div className="admin-head">
-        <h1>{t.adminTitle}</h1>
-        {updatedAt && <p className="muted small">{t.updatedAt(time(updatedAt, t.locale))}</p>}
+        <div>
+          <p className="eyebrow rise" style={{ '--d': '0ms' }}>
+            {stats ? t.course(courseLabel(stats.yearEnd)) : ' '}
+          </p>
+          <h1 className="display display-sm rise" style={{ '--d': '60ms' }}>
+            {t.adminTitle}
+          </h1>
+        </div>
+        {updatedAt && (
+          <p className="live" title={time(updatedAt, t.locale)}>
+            <span className={`live-dot${error ? ' is-off' : ''}`} />
+            {t.live} · {time(updatedAt, t.locale)}
+          </p>
+        )}
       </div>
 
       {error && (
@@ -127,23 +172,27 @@ function Dashboard({ t }) {
       )}
 
       {stats && (
-        <div className="notice notice-info" role="status">
-          {t.banner(date(stats.yearEnd, t.locale), stats.daysUntilYearEnd)}
+        <div className="year rise" style={{ '--d': '120ms' }}>
+          <p>{t.yearProgress(date(stats.yearEnd, t.locale), stats.daysUntilYearEnd)}</p>
+          <div className="year-track" aria-hidden="true">
+            <div className="year-fill" style={{ transform: `scaleX(${yearDone})` }} />
+          </div>
         </div>
       )}
 
-      <section className="kpis" aria-label={t.adminTitle}>
+      <section className="kpis rise" style={{ '--d': '180ms' }} aria-label={t.adminTitle}>
         <Kpi label={t.kpiActive} hint={t.kpiActiveHint} value={stats?.activeMembers} tone="ok" />
         <Kpi label={t.kpiNotRenewed} hint={t.kpiNotRenewedHint} value={stats?.notRenewed} tone="warn" />
         <Kpi label={t.kpiExpired} hint={t.kpiExpiredHint} value={stats?.expired} tone="muted" />
         <Kpi
           label={t.kpiRevenue}
           hint={t.kpiRevenueHint}
-          value={stats ? money(stats.revenueThisYearCents, stats.currency, t.locale) : undefined}
+          value={stats?.revenueThisYearCents}
+          format={(v) => money(Math.round(v), stats?.currency, t.locale)}
         />
       </section>
 
-      <section className="card members">
+      <section className="members rise" style={{ '--d': '240ms' }}>
         <div className="members-head">
           <h2>{t.membersTitle}</h2>
           <div className="filters" role="group" aria-label={t.colStatus}>
@@ -162,7 +211,7 @@ function Dashboard({ t }) {
         </div>
 
         {!members ? (
-          <p className="muted">{error ? '' : t.loading}</p>
+          <p className="muted empty">{error ? '' : t.loading}</p>
         ) : shown.length === 0 ? (
           <p className="muted empty">{members.length === 0 ? t.noMembers : t.noMembersFilter}</p>
         ) : (
@@ -170,24 +219,37 @@ function Dashboard({ t }) {
             <table>
               <thead>
                 <tr>
-                  <th>{t.colName}</th>
-                  <th>{t.colEmail}</th>
+                  <th>{t.colMember}</th>
                   <th>{t.colStatus}</th>
-                  <th>{t.colPaidAt}</th>
-                  <th>{t.colValidUntil}</th>
+                  <th className="hide-md">{t.colPaidAt}</th>
+                  <th className="hide-sm">{t.colValidUntil}</th>
                   <th className="num">{t.colTotal}</th>
                 </tr>
               </thead>
-              <tbody>
-                {shown.map((m) => (
-                  <tr key={m.email}>
-                    <td className="name">{m.name}</td>
-                    <td className="email">{m.email}</td>
+              <tbody key={filter}>
+                {shown.map((m, i) => (
+                  <tr
+                    key={m.email}
+                    className={fresh.has(m.email) ? 'row-new' : ''}
+                    style={{ '--i': Math.min(i, 12) }}
+                    onAnimationEnd={(e) => {
+                      if (e.animationName === 'row-flash')
+                        setFresh((f) => {
+                          const n = new Set(f);
+                          n.delete(m.email);
+                          return n;
+                        });
+                    }}
+                  >
                     <td>
-                      <span className={`badge badge-${m.status}`}>{t.status[m.status] ?? m.status}</span>
+                      <span className="m-name">{m.name}</span>
+                      <span className="m-email">{m.email}</span>
                     </td>
-                    <td>{shortDate(m.paidAt, t.locale)}</td>
-                    <td>{shortDate(m.validUntil, t.locale)}</td>
+                    <td>
+                      <span className={`status status-${m.status}`}>{t.status[m.status] ?? m.status}</span>
+                    </td>
+                    <td className="hide-md">{shortDate(m.paidAt, t.locale)}</td>
+                    <td className="hide-sm">{shortDate(m.validUntil, t.locale)}</td>
                     <td className="num">{money(m.totalSpentCents, stats?.currency, t.locale)}</td>
                   </tr>
                 ))}
@@ -196,16 +258,44 @@ function Dashboard({ t }) {
           </div>
         )}
       </section>
+
+      <div className="toasts" aria-live="polite">
+        {toasts.map((x) => (
+          <Toast key={x.id} onDone={() => dismissToast(x.id)}>
+            {t.newMember(x.name)}
+          </Toast>
+        ))}
+      </div>
     </main>
   );
 }
 
-function Kpi({ label, hint, value, tone }) {
+function Kpi({ label, hint, value, tone, format = (v) => Math.round(v) }) {
+  const shown = useCountUp(value);
   return (
-    <div className={`card kpi${tone ? ` kpi-${tone}` : ''}`}>
+    <div className={`kpi${tone ? ` kpi-${tone}` : ''}`}>
       <p className="kpi-label">{label}</p>
-      <p className="kpi-value">{value ?? '—'}</p>
+      <p className="kpi-value">{value == null ? '—' : format(shown)}</p>
       <p className="kpi-hint">{hint}</p>
+    </div>
+  );
+}
+
+// Shows for 4 s, then plays a short exit before being removed.
+function Toast({ children, onDone }) {
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    const a = setTimeout(() => setLeaving(true), 4000);
+    return () => clearTimeout(a);
+  }, []);
+  return (
+    <div
+      className={`toast${leaving ? ' is-leaving' : ''}`}
+      role="status"
+      onTransitionEnd={(e) => leaving && e.propertyName === 'opacity' && onDone()}
+    >
+      <span className="toast-dot" />
+      {children}
     </div>
   );
 }

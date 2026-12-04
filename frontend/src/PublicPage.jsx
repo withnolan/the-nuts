@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getSettings, startCheckout } from './api.js';
-import { money, date } from './format.js';
+import { money, date, dotDate } from './format.js';
+import { courseLabel } from './i18n.js';
 import { Header } from './Header.jsx';
+import { MemberCard } from './MemberCard.jsx';
+
+const NAME_KEY = 'sea:pendingName';
 
 // Stripe sends the visitor back to /?pago=ok or /?pago=cancelado.
 function readReturnStatus() {
@@ -15,14 +19,16 @@ function readReturnStatus() {
   return pago === 'ok' || pago === 'cancelado' ? pago : null;
 }
 
-export default function PublicPage({ t, onToggleLang }) {
+export default function PublicPage({ t, lang, onToggleLang }) {
   const [settings, setSettings] = useState(null);
   const [settingsError, setSettingsError] = useState(false);
   const [returned] = useState(readReturnStatus);
-  const [name, setName] = useState('');
+  // After paying, show the name they typed before leaving for Stripe.
+  const [name, setName] = useState(() => (returned ? (sessionStorage.getItem(NAME_KEY) ?? '') : ''));
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null); // { code, validUntil }
+  const paid = returned === 'ok';
 
   useEffect(() => {
     getSettings()
@@ -37,8 +43,9 @@ export default function PublicPage({ t, onToggleLang }) {
     try {
       const r = await startCheckout(name.trim(), email.trim());
       if (r.url) {
+        sessionStorage.setItem(NAME_KEY, name.trim());
         window.location.href = r.url;
-        return; // keep the button disabled while the browser leaves
+        return; // keep the button busy while the browser leaves
       }
       setError({ code: r.error, validUntil: r.validUntil });
     } catch {
@@ -52,93 +59,142 @@ export default function PublicPage({ t, onToggleLang }) {
     return typeof msg === 'function' ? msg(date(err.validUntil, t.locale)) : msg;
   };
 
+  const price = settings ? money(settings.priceCents, settings.currency, t.locale) : '';
+  const course = settings ? courseLabel(settings.validUntil) : '—';
+
   return (
-    <div className="page">
-      <Header t={t} onToggleLang={onToggleLang} />
+    <div className="page paper">
+      <Header t={t} lang={lang} onToggleLang={onToggleLang} />
 
       <main className="public">
-        {returned === 'ok' && (
-          <div className="notice notice-ok" role="status">
-            <strong>{t.paidOk}</strong> {t.paidOkDetail}
-          </div>
-        )}
-        {returned === 'cancelado' && (
-          <div className="notice notice-warn" role="status">
-            {t.paidCancelled}
-          </div>
-        )}
-
         <section className="hero">
           <div className="hero-copy">
-            <h1>{t.heroTitle(settings?.membershipName ?? 'Socio')}</h1>
-            <p className="lead">{t.heroLead}</p>
-
-            <h2 className="benefits-title">{t.benefitsTitle}</h2>
-            <ul className="benefits">
-              {t.benefits.map((b) => (
-                <li key={b}>{b}</li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="card join-card">
-            {settingsError ? (
-              <p className="form-error" role="alert">
-                {t.errors.settings}
-              </p>
-            ) : !settings ? (
-              <p className="muted">{t.loading}</p>
+            <p className="eyebrow rise" style={{ '--d': '0ms' }}>
+              {settings ? t.course(course) : ' '}
+            </p>
+            {paid ? (
+              <h1 className="display rise" style={{ '--d': '60ms' }}>
+                {t.paidOkTitle}
+              </h1>
             ) : (
+              <h1 className="display">
+                <span className="rise" style={{ '--d': '60ms' }}>
+                  {t.heroTitle[0]}
+                </span>{' '}
+                <em className="rise" style={{ '--d': '140ms' }}>
+                  {t.heroTitle[1]}
+                </em>
+              </h1>
+            )}
+
+            {returned === 'ok' && (
+              <p className="notice notice-ok rise" role="status" style={{ '--d': '200ms' }}>
+                {t.paidOk}
+              </p>
+            )}
+            {returned === 'cancelado' && (
+              <p className="notice notice-warn rise" role="status" style={{ '--d': '200ms' }}>
+                {t.paidCancelled}
+              </p>
+            )}
+
+            {!paid && (
               <>
-                <div className="price">
-                  <span className="price-amount">{money(settings.priceCents, settings.currency, t.locale)}</span>
-                  <span className="price-period">{t.perYear}</span>
-                </div>
-                <p className="muted valid">{t.validUntil(date(settings.validUntil, t.locale))}</p>
+                <p className="lead rise" style={{ '--d': '220ms' }}>
+                  {t.heroLead}
+                </p>
 
-                <form onSubmit={onSubmit}>
-                  <label htmlFor="name">{t.nameLabel}</label>
-                  <input
-                    id="name"
-                    name="name"
-                    autoComplete="name"
-                    required
-                    maxLength={100}
-                    placeholder={t.namePlaceholder}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-
-                  <label htmlFor="email">{t.emailLabel}</label>
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    placeholder={t.emailPlaceholder}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-
-                  {error && (
+                <div className="join rise" style={{ '--d': '300ms' }}>
+                  {settingsError ? (
                     <p className="form-error" role="alert">
-                      {errorText(error)}
+                      {t.errors.settings}
                     </p>
-                  )}
+                  ) : (
+                    <form onSubmit={onSubmit}>
+                      <p className="price-line">
+                        {settings ? t.priceLine(price, date(settings.validUntil, t.locale)) : t.loading}
+                      </p>
+                      <div className="fields">
+                        <div className="field">
+                          <label htmlFor="name">{t.nameLabel}</label>
+                          <input
+                            id="name"
+                            name="name"
+                            autoComplete="name"
+                            required
+                            maxLength={100}
+                            placeholder={t.namePlaceholder}
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                          />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="email">{t.emailLabel}</label>
+                          <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            autoComplete="email"
+                            required
+                            placeholder={t.emailPlaceholder}
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                          />
+                        </div>
+                      </div>
 
-                  <button type="submit" className="btn-primary" disabled={sending}>
-                    {sending ? t.redirecting : t.joinButton}
-                  </button>
-                  <p className="fine-print">{t.secureNote}</p>
-                </form>
+                      {error && (
+                        <p className="form-error" role="alert">
+                          {errorText(error)}
+                        </p>
+                      )}
+
+                      <button
+                        type="submit"
+                        className={`btn-primary${sending ? ' is-busy' : ''}`}
+                        disabled={sending || !settings}
+                      >
+                        <span className="btn-label">{sending ? t.redirecting : t.joinButton(price)}</span>
+                        <span className="btn-arrow" aria-hidden="true">
+                          →
+                        </span>
+                        <span className="btn-spinner" aria-hidden="true" />
+                      </button>
+                      <p className="fine-print">{t.secureNote}</p>
+                    </form>
+                  )}
+                </div>
               </>
             )}
           </div>
+
+          <div className="hero-card rise-card">
+            <MemberCard
+              t={t}
+              name={name.trim()}
+              course={course}
+              validUntil={settings ? dotDate(settings.validUntil) : '—'}
+              paid={paid}
+            />
+          </div>
         </section>
+
+        {!paid && (
+          <ul className="facts">
+            {t.facts.map(([title, body], i) => (
+              <li key={title} className="rise" style={{ '--d': `${380 + i * 60}ms` }}>
+                <span className="fact-title">{title}</span>
+                <span className="fact-body">{body}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </main>
 
       <footer className="footer">
+        <span>
+          SEA<span className="wordmark-dot">.</span> {t.brandFull}
+        </span>
         <a href="/admin">{t.adminLink}</a>
       </footer>
     </div>
