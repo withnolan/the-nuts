@@ -88,8 +88,10 @@ _TODO: how the app is deployed to AWS._
 
 ## Team
 
-- Shengyu Nolan Chen
-- He Ye (Leo)
+- **Shengyu Nolan Chen**: everything on AWS (`backend/`)
+- **He Ye (Leo)**: website, Stripe setup, seed data and docs (`frontend/`)
+
+Details of the split: [docs/PLAN.md, "Splitting the work"](docs/PLAN.md#splitting-the-work).
 
 ---
 

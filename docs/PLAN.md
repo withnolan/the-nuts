@@ -154,9 +154,33 @@ If time runs out after step 1, there is still a working demo.
 
 ### Splitting the work
 
-- **Person A (backend):** DynamoDB tables, seed data, Checkout Lambdas, webhook, Stripe setup.
-- **Person B (frontend):** public "Hazte socio" and events pages, admin dashboard, Cognito login.
-- **Last hour:** deploy, fill in the README, rehearse the demo.
+Rule: **Nolan owns everything that runs on AWS; Leo owns everything else.** Each works in their own folder, so commits don't clash.
+
+**Nolan: AWS, in [`backend/`](../backend/)**
+
+1. DynamoDB: the four tables (section 6), and loading Leo's seed data.
+2. Lambda: Checkout for membership and tickets, the Stripe webhook (following the webhook safety rules in section 8), and the admin endpoints.
+3. API Gateway: every route in section 7, with the Cognito authorizer on `/admin/*`.
+4. Cognito: the user pool and the single admin account.
+5. Secrets Manager: the Stripe secret key and webhook signing secret.
+6. Amplify Hosting: connect the repository and publish the site from `frontend/`.
+7. In Stripe: register the API Gateway webhook URL and its events.
+
+**Leo: everything that isn't AWS, in [`frontend/`](../frontend/)**
+
+1. The React site: "Hazte socio" page, events page, success and cancel pages, and the admin dashboard (KPI cards, members table with active / not renewed / expired, renewal countdown, events table, settings screen), with Amplify's `<Authenticator>` as the login screen.
+2. Stripe account in test mode: the membership product and price, and the API keys.
+3. Seed data: fake members, events and payments as a JSON file (see "Seed data" below).
+4. README, demo script, submission-form text, and the optional video and slides.
+
+**How we connect**
+
+- **The contract is section 7 (API).** If either of us needs to change a path or a request/response shape, we change section 7 first and tell the other. Leo builds against fake data until the API is live.
+- **Nolan → Leo:** the API URL and the Cognito user pool ID and app client ID (not secret).
+- **Leo → Nolan:** the Stripe test secret key, typed by Leo directly into Secrets Manager or given in private. **Never in the repository or a chat.**
+- **Git:** pull before starting, push small commits often, and stay inside your own folder. Shared files (`README.md`, this plan): pull right before editing.
+
+**Last hour (together):** deploy, fill in the README and the submission form, rehearse the demo.
 
 ### Seed data
 
