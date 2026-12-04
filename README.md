@@ -2,7 +2,7 @@
 
 Hackathon project by team **The Nuts** for the AWS Student Builder Group at UC3M.
 
-> ⚠️ **La demo está desactivada / The demo is offline.** Los recursos de AWS se borraron después del hackathon (4 de diciembre de 2026). El código sigue aquí y se puede volver a desplegar con la plantilla SAM de [`backend/`](backend/). Puedes ver cómo funcionaba en el [vídeo de la demo](frontend/public/demo.mp4).
+> ⚠️ **La demo está desactivada / The demo is offline:** [withnolan.github.io/the-nuts](https://withnolan.github.io/the-nuts/). Los recursos de AWS se borraron después del hackathon (4 de diciembre de 2026). El código sigue aquí y se puede volver a desplegar con la plantilla SAM de [`backend/`](backend/). Puedes ver cómo funcionaba en el [vídeo de la demo](frontend/public/demo.mp4).
 >
 > Para cualquier cosa / For anything: **shengyu.chan7@gmail.com** · **100580374@gmail.com** · [LinkedIn](https://linkedin.com/in/shengyu-nolan-chen)
 
