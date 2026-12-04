@@ -4,17 +4,6 @@ Module 5 of the Hackathon AWS x SEA: **Panel de cuotas** (Fees dashboard), *trac
 
 This document collects everything we have decided so far. Things SEA has not defined yet are listed under [Open questions](#open-questions) and are designed as **settings**, not hard-coded values.
 
-## 0. Note: the existing `pagos/` backend
-
-`main` already has [`pagos/`](../pagos/), a Stripe backend adapted from a generic template (FastAPI + PostgreSQL, with tests). It differs from this plan in two ways, which we still need to settle:
-
-| | This plan | `pagos/` today |
-|---|---|---|
-| Backend and database | Lambda + DynamoDB | FastAPI + PostgreSQL (App Runner is not available in `eu-north-1`, so it would need Lambda or ECS) |
-| Membership billing | One-time yearly payment | Stripe subscription (monthly price) or one-time price |
-
-Either way, the product described below (membership + member-priced event tickets + admin dashboard) stays the same. `pagos/` already covers Checkout, webhooks and payment history; it does not yet have the admin view of all members, event tickets with member pricing, or the frontend.
-
 ## 1. The idea
 
 SEA (Spanish Entrepreneurship Association) needs to collect money and know who has paid. As far as we know, there are two kinds of payment:
@@ -30,12 +19,15 @@ Pitch: *"Pay once a year, save on every event, and SEA sees all its income at a 
 
 | Topic | Decision | Why |
 |---|---|---|
-| Payments | **Stripe**, in test mode for the hackathon | Hosted payment page, receipts, card and SEPA support; no payment form to build |
+| Payments | **Stripe only**, in test mode for the hackathon. **Cards only**; no cash, no SEPA | Hosted payment page and receipts; no payment form to build. Card payments confirm instantly, so the webhook stays simple |
 | Membership billing | **One-time yearly payment**, not an auto-renewing subscription | Simpler; students tend to dislike auto-renew |
+| Membership validity | **Until the end of the academic year** (`academicYearEnd`, default 31 August) | Matches university life; everyone renews on the same date |
+| Events | **A simple events list of our own**, typed in by the admin (name, date, prices) | Just enough to sell tickets; it is not a calendar (that is Module 4) |
 | Roles system | **None.** Only one admin login; members never log in | Roles and permissions are Module 3, another team's job |
 | Login | **Cognito**, only to protect the admin dashboard | The dashboard shows personal data (GDPR) and has buttons that create payments and change records |
-| Unknown pricing | Everything configurable in a **Settings** record | SEA has not decided prices, names or validity yet |
+| Unknown pricing | Prices and names configurable in a **Settings** record | SEA has not decided prices or names yet |
 | Scope | We track the money; membership status comes from the payment | Keeps us in Module 5 instead of overlapping Modules 2 (applications) and 4 (calendar) |
+| Other modules | **We don't build other modules.** If we need something from one, we make the simplest stand-in inside our own app | Example: our own events list instead of a calendar; members exist only because they paid, not a member directory |
 
 ### What Cognito is (and why we keep it)
 
@@ -53,7 +45,7 @@ The **Stripe webhook must not be behind Cognito** (Stripe cannot log in). It is 
 2. A Lambda creates a **Stripe Checkout** session for the membership price.
 3. The visitor pays on Stripe's hosted page.
 4. Stripe sends `checkout.session.completed` to our webhook.
-5. The webhook Lambda verifies the signature and saves the member in DynamoDB with `paidAt` and `validUntil`.
+5. The webhook Lambda verifies the signature, checks that `payment_status` is `paid`, and saves the member in DynamoDB with `paidAt` and `validUntil` (the next `academicYearEnd`).
 
 ### Buying an event ticket
 
@@ -69,7 +61,6 @@ The price is always decided **in the Lambda, never in the browser**, so nobody c
 
 1. The admin logs in (Cognito).
 2. They see the dashboard, manage events and change settings.
-3. Optional: "Mark as paid (cash)" for people who pay in person.
 
 ## 4. Admin dashboard
 
@@ -87,8 +78,7 @@ Stored as a single item in DynamoDB and editable from the dashboard:
 |---|---|---|
 | `membershipName` | `Socio` | Shown on the public pages |
 | `membershipPriceCents` | `3000` (€30) | Placeholder until SEA decides |
-| `validityMode` | `12_MONTHS` or `ACADEMIC_YEAR` | Academic year ends on `academicYearEnd` |
-| `academicYearEnd` | `08-31` | Only used with `ACADEMIC_YEAR` |
+| `academicYearEnd` | `08-31` | Every membership is valid until the next occurrence of this date |
 | `defaultMemberDiscount` | `{ "type": "PERCENT", "value": 20 }` or `{ "type": "FIXED", "valueCents": 500 }` | Used when an event has no explicit member price |
 | `currency` | `eur` | |
 
@@ -104,7 +94,7 @@ Amounts are stored in **cents** (integers), as Stripe does.
 - `name`, `date`, `generalPriceCents`, `memberPriceCents` (optional; otherwise use the default discount), `capacity` (optional)
 
 **Payments**: key `paymentId` (Stripe Checkout session ID)
-- `type` (`MEMBERSHIP` or `TICKET`), `email`, `amountCents`, `currency`, `eventId` (tickets only), `memberPrice` (true/false), `discountCents`, `method` (`STRIPE` or `CASH`), `createdAt`
+- `type` (`MEMBERSHIP` or `TICKET`), `email`, `amountCents`, `currency`, `eventId` (tickets only), `memberPrice` (true/false), `discountCents`, `createdAt`
 - Using the Stripe session ID as the key makes the webhook **idempotent**: Stripe can retry a webhook, and a repeated delivery must not count a payment twice.
 
 **Settings**: a single item (see section 5).
@@ -125,7 +115,6 @@ Checkout sessions carry `metadata` (`type`, `email`, `eventId`) so the webhook k
 | `GET` | `/admin/payments` | Cognito | Payment history |
 | `GET` / `POST` | `/admin/events` | Cognito | List and create events |
 | `GET` / `PUT` | `/admin/settings` | Cognito | Read and change settings |
-| `POST` | `/admin/payments/cash` | Cognito | Record an in-person payment |
 | `GET` | `/admin/export.csv` | Cognito | Export (optional) |
 
 ## 8. AWS architecture
@@ -140,13 +129,20 @@ Region: **`eu-north-1` (Stockholm)**.
 - **Secrets Manager or SSM Parameter Store**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. **Never commit these to the repo.**
 - **Stripe (test mode)**: Checkout, webhooks. Test card `4242 4242 4242 4242`, any future date, any CVC.
 
-What Stripe does for us: hosted payment page, receipts, payment status, card and SEPA Direct Debit.
+What Stripe does for us: hosted payment page, receipts, payment status, card payments.
+
+### Webhook safety rules
+
+- Verify the `Stripe-Signature` header with the webhook signing secret, on the raw request body.
+- Record each payment under its Checkout session ID, so a repeated delivery is counted once.
+- Only count a session whose `payment_status` is `paid`.
+- Prices come from our Settings and Events tables, never from the browser.
 
 ## 9. Afternoon priorities
 
 1. **Must have:** membership Checkout → webhook → Members table → dashboard KPIs, behind Cognito.
 2. **Should have:** events with the member-price check.
-3. **Nice to have:** settings screen, "expiring soon" list, cash payments, chart, CSV export.
+3. **Nice to have:** settings screen, "expiring soon" list, chart, CSV export.
 
 If time runs out after step 1, there is still a working demo.
 
@@ -181,7 +177,7 @@ A few dozen fake members (some active, some expired, some expiring soon), 3–4 
 To confirm with SEA:
 
 - What are members called (socio, partner, miembro)?
-- Membership price, and does it last 12 months or until the end of the academic year?
+- Membership price, and on which date does the academic year end? (Assumed: 31 August.)
 - Which events charge entry, and how big is the member discount?
 - What other benefits do members get?
 - Is there ever a per-club fee, or always one fee for the whole association? (Assumed: one fee.)
