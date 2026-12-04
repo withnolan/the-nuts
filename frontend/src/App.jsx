@@ -53,15 +53,16 @@ function DemoBanner({ lang }) {
   const reset = () => { resetDemo(); window.location.href = import.meta.env.BASE_URL; };
   return (
     <div className="demo-banner" role="note">
-      <span>
+      <span className="demo-long">
         {es
           ? 'Demo sin AWS: los pagos son simulados (sin Stripe) y los datos se guardan solo en tu navegador. Panel de la junta sin contraseña.'
           : 'Demo without AWS: payments are simulated (no Stripe) and data stays in your browser. Board dashboard without password.'}
       </span>
-      <a href={`${import.meta.env.BASE_URL}demo.mp4`}>{es ? 'Vídeo de la versión real' : 'Video of the real version'}</a>
-      <a href={`${import.meta.env.BASE_URL}#/admin`}>{es ? 'Panel de la junta' : 'Board dashboard'}</a>
-      <a href={`${import.meta.env.BASE_URL}info.html`}>{es ? 'Sobre el proyecto y contacto' : 'About and contact'}</a>
-      <button type="button" onClick={reset}>{es ? 'Reiniciar demo' : 'Reset demo'}</button>
+      <span className="demo-short">{es ? 'Demo sin AWS · pagos simulados' : 'Demo without AWS · simulated payments'}</span>
+      <a href={`${import.meta.env.BASE_URL}demo.mp4`}>{es ? 'Vídeo' : 'Video'}</a>
+      <a href={`${import.meta.env.BASE_URL}#/admin`}>{es ? 'Panel' : 'Dashboard'}</a>
+      <a href={`${import.meta.env.BASE_URL}info.html`}>{es ? 'Contacto' : 'Contact'}</a>
+      <button type="button" onClick={reset}>{es ? 'Reiniciar' : 'Reset'}</button>
     </div>
   );
 }

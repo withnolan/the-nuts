@@ -1599,3 +1599,25 @@ html {
 .demo-banner { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: center; padding: 10px 18px; background: #16130f; color: #ece8e1; font-size: 13.5px; line-height: 1.4; text-align: center; }
 .demo-banner a, .demo-banner button { color: #ff8a4c; font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .demo-banner a:hover, .demo-banner button:hover, .demo-banner a:focus-visible, .demo-banner button:focus-visible { color: #fff; }
+
+.demo-short { display: none; }
+@media (max-width: 600px) {
+  .demo-banner { gap: 4px 14px; padding: 8px 12px; font-size: 12.5px; }
+  .demo-long { display: none; }
+  .demo-short { display: block; width: 100%; color: #ece8e1; }
+}
+
+/* Mobile: never scroll sideways (the tilted card behind the member card pokes out). clip keeps sticky headers working. */
+html, body { overflow-x: clip; }
+
+/* Mobile: each member is a card (name on top, status and total below) instead of a table wider than the screen. */
+@media (max-width: 560px) {
+  .table-wrap thead { display: none; }
+  .table-wrap table, .table-wrap tbody { display: block; }
+  .table-wrap tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.45rem 0.75rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line); }
+  .table-wrap td { padding: 0; border: 0; }
+  .table-wrap td:first-child { grid-column: 1 / -1; }
+  .table-wrap td.hide-sm, .table-wrap td.hide-md { display: none; }
+  .table-wrap td:nth-child(2) { padding-left: calc(2.2rem + 0.75rem); }
+  .m-email { overflow-wrap: anywhere; }
+}
