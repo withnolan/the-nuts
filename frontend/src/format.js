@@ -5,6 +5,14 @@ export const money = (cents, currency, locale) =>
     (cents || 0) / 100,
   );
 
+// "30 €" when the amount is whole, "7,50 €" otherwise: for big, display-size prices.
+export const moneyShort = (cents, currency, locale) =>
+  new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: (currency || 'eur').toUpperCase(),
+    minimumFractionDigits: (cents || 0) % 100 === 0 ? 0 : 2,
+  }).format((cents || 0) / 100);
+
 export const date = (iso, locale) =>
   iso
     ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(

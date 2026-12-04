@@ -102,6 +102,8 @@ function Dashboard({ t }) {
   const [updatedAt, setUpdatedAt] = useState(null);
   const [error, setError] = useState(null); // 'session' | 'load'
   const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const [openEvent, setOpenEvent] = useState(null);
   const [fresh, setFresh] = useState(() => new Set()); // emails that just paid
   const [toasts, setToasts] = useState([]);
   const known = useRef(null); // emails + paidAt seen in the previous poll
@@ -171,7 +173,12 @@ function Dashboard({ t }) {
 
   const counts = { all: members?.length ?? 0 };
   for (const s of STATUSES) counts[s] = members?.filter((m) => m.status === s).length ?? 0;
-  const shown = filter === 'all' ? members : members?.filter((m) => m.status === filter);
+  const q = query.trim().toLowerCase();
+  const shown = members?.filter(
+    (m) =>
+      (filter === 'all' || m.status === filter) &&
+      (!q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)),
+  );
   const yearDone = stats ? Math.min(1, Math.max(0, 1 - stats.daysUntilYearEnd / 365)) : 0;
 
   return (
@@ -223,6 +230,14 @@ function Dashboard({ t }) {
       <section className="members rise" style={{ '--d': '240ms' }}>
         <div className="members-head">
           <h2>{t.membersTitle}</h2>
+          <input
+            type="search"
+            className="search"
+            placeholder={t.searchPlaceholder}
+            aria-label={t.searchPlaceholder}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
           <div className="filters" role="group" aria-label={t.colStatus}>
             {['all', ...STATUSES].map((f) => (
               <button
@@ -241,7 +256,7 @@ function Dashboard({ t }) {
         {!members ? (
           <p className="muted empty">{error ? '' : t.loading}</p>
         ) : shown.length === 0 ? (
-          <p className="muted empty">{members.length === 0 ? t.noMembers : t.noMembersFilter}</p>
+          <p className="muted empty">{members.length === 0 ? t.noMembers : q ? t.noResults : t.noMembersFilter}</p>
         ) : (
           <div className="table-wrap">
             <table>
@@ -270,8 +285,15 @@ function Dashboard({ t }) {
                     }}
                   >
                     <td>
-                      <span className="m-name">{m.name}</span>
-                      <span className="m-email">{m.email}</span>
+                      <div className="m-cell">
+                        <span className={`avatar avatar-${m.status}`} aria-hidden="true">
+                          {initials(m.name)}
+                        </span>
+                        <span>
+                          <span className="m-name">{m.name}</span>
+                          <span className="m-email">{m.email}</span>
+                        </span>
+                      </div>
                     </td>
                     <td>
                       <span className={`status status-${m.status}`}>{t.status[m.status] ?? m.status}</span>
@@ -288,34 +310,74 @@ function Dashboard({ t }) {
       </section>
 
       {events && (
-        <section className="members admin-events rise" style={{ '--d': '300ms' }}>
+        <section className="admin-events rise" style={{ '--d': '300ms' }}>
           <div className="members-head">
             <h2>{t.adminEventsTitle}</h2>
           </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{t.colEvent}</th>
-                  <th className="hide-sm">{t.colDate}</th>
-                  <th className="num">{t.colTickets}</th>
-                  <th className="num">{t.colRevenue}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {events.map((e, i) => (
-                  <tr key={e.id} style={{ '--i': i }}>
-                    <td>
-                      <span className="m-name">{e.title[t.locale.startsWith('es') ? 'es' : 'en'] ?? e.title.es}</span>
-                      <span className="m-email">{e.place}</span>
-                    </td>
-                    <td className="hide-sm">{shortDate(e.date, t.locale)}</td>
-                    <td className="num">{e.ticketsSold}</td>
-                    <td className="num">{money(e.revenueCents, e.currency, t.locale)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="aev-grid">
+            {events.map((e) => {
+              const members = e.attendees.filter((a) => a.amountCents === e.memberPriceCents).length;
+              const general = e.ticketsSold - members;
+              const open = openEvent === e.id;
+              return (
+                <article key={e.id} className="aev">
+                  <div className="aev-top">
+                    <div>
+                      <h3>{e.title[t.locale.startsWith('es') ? 'es' : 'en'] ?? e.title.es}</h3>
+                      <p className="muted small">
+                        {shortDate(e.date, t.locale)} · {e.place}
+                      </p>
+                    </div>
+                    {new Date(e.date) < new Date() && <span className="aev-past">{t.pastEvent}</span>}
+                  </div>
+                  <div className="aev-nums">
+                    <div>
+                      <span className="aev-big">{e.ticketsSold}</span>
+                      <span className="muted small">{t.ticketsWord(e.ticketsSold).replace(/^\d+\s/, '')}</span>
+                    </div>
+                    <div className="num">
+                      <span className="aev-big">{money(e.revenueCents, e.currency, t.locale)}</span>
+                      <span className="muted small">{t.colRevenue}</span>
+                    </div>
+                  </div>
+                  <div className="aev-bar" aria-hidden="true">
+                    <span className="aev-bar-m" style={{ flexGrow: members }} />
+                    <span className="aev-bar-g" style={{ flexGrow: general }} />
+                  </div>
+                  <p className="aev-legend small">
+                    <span className="lg lg-m">{t.splitMembers(members)}</span>
+                    <span className="lg lg-g">{t.splitGeneral(general)}</span>
+                  </p>
+                  {e.ticketsSold > 0 ? (
+                    <>
+                      <button
+                        type="button"
+                        className="aev-toggle"
+                        aria-expanded={open}
+                        onClick={() => setOpenEvent(open ? null : e.id)}
+                      >
+                        {open ? t.hideAttendees : t.showAttendees}
+                      </button>
+                      <div className={`aev-list${open ? ' is-open' : ''}`} inert={!open}>
+                        <ul>
+                          {e.attendees.map((a) => (
+                            <li key={`${a.email}-${a.paidAt}`}>
+                              <span>{a.name}</span>
+                              <span className="muted">
+                                {money(a.amountCents, e.currency, t.locale)}
+                                {a.amountCents === e.memberPriceCents ? ` · ${t.memberPriceTag}` : ''}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="muted small aev-none">{t.noAttendees}</p>
+                  )}
+                </article>
+              );
+            })}
           </div>
         </section>
       )}
@@ -330,6 +392,15 @@ function Dashboard({ t }) {
     </main>
   );
 }
+
+// "Lucía Fernández" -> "LF"
+const initials = (name = '') =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
 
 function Kpi({ label, hint, value, tone, format = (v) => Math.round(v) }) {
   const shown = useCountUp(value);

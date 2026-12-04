@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSettings, startCheckout } from './api.js';
-import { money, date, dotDate } from './format.js';
+import { money, moneyShort, date, dotDate } from './format.js';
 import { courseLabel } from './i18n.js';
 import { Header } from './Header.jsx';
 import { MemberCard } from './MemberCard.jsx';
@@ -67,12 +67,22 @@ export default function PublicPage({ t, lang, onToggleLang }) {
     return typeof msg === 'function' ? msg(date(err.validUntil, t.locale)) : msg;
   };
 
+  const maxSaving = events?.length ? Math.max(...events.map((e) => e.priceCents - e.memberPriceCents)) : 0;
   const price = settings ? money(settings.priceCents, settings.currency, t.locale) : '';
   const course = settings ? courseLabel(settings.validUntil) : '—';
 
   return (
     <div className="page paper">
-      <Header t={t} lang={lang} onToggleLang={onToggleLang} />
+      <Header t={t} lang={lang} onToggleLang={onToggleLang}>
+        <a className="nav-link hide-sm" href="#eventos">
+          {t.navEvents}
+        </a>
+        {!paid && (
+          <a className="btn-ghost hide-sm" href="#unirse">
+            {t.navJoin}
+          </a>
+        )}
+      </Header>
 
       <main className="public">
         <section className="hero">
@@ -116,16 +126,24 @@ export default function PublicPage({ t, lang, onToggleLang }) {
                   {t.heroLead}
                 </p>
 
-                <div className="join rise" style={{ '--d': '300ms' }}>
+                <div className="join rise" id="unirse" style={{ '--d': '300ms' }}>
                   {settingsError ? (
                     <p className="form-error" role="alert">
                       {t.errors.settings}
                     </p>
                   ) : (
                     <form onSubmit={onSubmit}>
-                      <p className="price-line">
-                        {settings ? t.priceLine(price, date(settings.validUntil, t.locale)) : t.loading}
-                      </p>
+                      <div className="price-block">
+                        {settings ? (
+                          <>
+                            <span className="price-big">{moneyShort(settings.priceCents, settings.currency, t.locale)}</span>
+                            <span className="price-per">{t.perCourse}</span>
+                            <span className="price-valid">{t.validUntilLong(date(settings.validUntil, t.locale))}</span>
+                          </>
+                        ) : (
+                          <span className="price-valid">{t.loading}</span>
+                        )}
+                      </div>
                       <div className="fields">
                         <div className="field">
                           <label htmlFor="name">{t.nameLabel}</label>
@@ -181,6 +199,9 @@ export default function PublicPage({ t, lang, onToggleLang }) {
           </div>
 
           <div className="hero-card rise-card">
+            {maxSaving > 0 && !ticketPaid && (
+              <p className="savings-chip">{t.savingsChip(moneyShort(maxSaving, events[0].currency, t.locale))}</p>
+            )}
             <MemberCard
               t={t}
               name={name.trim()}
@@ -191,27 +212,18 @@ export default function PublicPage({ t, lang, onToggleLang }) {
           </div>
         </section>
 
-        {!paid && (
-          <ul className="facts">
-            {t.facts.map(([title, body], i) => (
-              <li key={title} className="rise" style={{ '--d': `${380 + i * 60}ms` }}>
-                <span className="fact-title">{title}</span>
-                <span className="fact-body">{body}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Events
-          t={t}
-          lang={lang}
-          events={events}
-          loadError={eventsError}
-          name={name}
-          setName={setName}
-          email={email}
-          setEmail={setEmail}
-        />
       </main>
+
+      <Events
+        t={t}
+        lang={lang}
+        events={events}
+        loadError={eventsError}
+        name={name}
+        setName={setName}
+        email={email}
+        setEmail={setEmail}
+      />
 
       <footer className="footer">
         <span>
