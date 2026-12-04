@@ -36,7 +36,7 @@ _TODO: add the deployed URL once it's live._
 
 ## Challenge module
 
-_TODO: which of the six modules above we're building._
+**Module 5: Panel de cuotas** (Fees dashboard): tracking members' fees and payments.
 
 ## Built with
 
@@ -99,7 +99,7 @@ Everything we need to remember for the hackathon. This repository is **public**,
 | Demo desplegada | The public URL of the deployed app |
 | Vídeo (optional) | Link to a demo video |
 | Presentación (optional) | Link to slides |
-| Módulo del reto | The module we chose (1–6) |
+| Módulo del reto | 5 · Panel de cuotas |
 | Servicios de AWS usados | e.g. Amplify, Lambda, DynamoDB |
 | Qué habéis hecho | Short description of what we built |
 
@@ -191,7 +191,7 @@ Then start a new session (or run `/reload-plugins`) and try `/ponytail-help`. It
 ## Reminders
 
 - ⚠️ Confirm the **Meetup** signup.
-- Choose the **module** (1 Web pública or 4 Calendario compartido are the fastest to finish in one afternoon).
+- Module chosen: **5, Panel de cuotas**.
 - The entry QR code is personal: don't share it.
 - Only share the team join code with people we want on the team.
 - Clean up AWS resources after the event.
