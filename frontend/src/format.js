@@ -29,3 +29,15 @@ export const dotDate = (iso) => {
   const p = (n) => String(n).padStart(2, '0');
   return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
 };
+
+const MADRID = 'Europe/Madrid';
+const part = (iso, locale, opts) =>
+  new Intl.DateTimeFormat(locale, { timeZone: MADRID, ...opts }).format(new Date(iso));
+
+// { day: '17', month: 'dic', when: 'jue · 18:30' } for an event date.
+export const eventDate = (iso, locale) => ({
+  day: part(iso, locale, { day: 'numeric' }),
+  month: part(iso, locale, { month: 'short' }).replace('.', ''),
+  when: `${part(iso, locale, { weekday: 'short' }).replace('.', '')} · ${part(iso, locale, { hour: '2-digit', minute: '2-digit' })}`,
+  full: part(iso, locale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }),
+});

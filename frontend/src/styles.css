@@ -1153,3 +1153,137 @@ tbody tr.row-new {
     opacity: 0;
   }
 }
+
+/* ---------- events ---------- */
+
+.events {
+  margin-top: clamp(3rem, 8vw, 5.5rem);
+}
+
+.events-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+}
+
+.event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.event {
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.event-row {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.2rem 0;
+}
+
+.ev-date {
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+
+.ev-day {
+  font-family: var(--serif);
+  font-size: 2.4rem;
+}
+
+.ev-month {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+
+.ev-info h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.ev-info p {
+  font-size: 0.9rem;
+}
+
+.ev-price {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.ev-member {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--accent-ink);
+}
+
+/* The ticket form slides open under its event. */
+.event-buy {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 320ms var(--ease-out),
+    opacity 220ms ease;
+}
+
+.event.is-open .event-buy {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.event-buy-inner {
+  overflow: hidden;
+  padding: 0 0 0 5.25rem;
+}
+
+.event.is-open .event-buy-inner {
+  padding-bottom: 1.4rem;
+}
+
+@media (max-width: 720px) {
+  .event-row {
+    grid-template-columns: 3.2rem minmax(0, 1fr);
+  }
+  .ev-price {
+    justify-items: start;
+    grid-column: 2;
+  }
+  .event-row .btn-ghost {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .event-buy-inner {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-buy {
+    transition: opacity 200ms ease;
+  }
+}
+
+.admin-events {
+  margin-top: 3rem;
+}

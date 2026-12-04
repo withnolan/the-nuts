@@ -98,12 +98,14 @@ function AdminShell({ t, lang, onToggleLang }) {
 function Dashboard({ t }) {
   const [stats, setStats] = useState(null);
   const [members, setMembers] = useState(null);
+  const [events, setEvents] = useState(null);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [error, setError] = useState(null); // 'session' | 'load'
   const [filter, setFilter] = useState('all');
   const [fresh, setFresh] = useState(() => new Set()); // emails that just paid
   const [toasts, setToasts] = useState([]);
   const known = useRef(null); // emails + paidAt seen in the previous poll
+  const knownTickets = useRef(null);
 
   // Poll every 5 s so new members show up live during the demo.
   useEffect(() => {
@@ -111,7 +113,11 @@ function Dashboard({ t }) {
     let timer;
     async function load() {
       try {
-        const [s, m] = await Promise.all([adminGet('/admin/stats'), adminGet('/admin/members')]);
+        const [s, m, ev] = await Promise.all([
+          adminGet('/admin/stats'),
+          adminGet('/admin/members'),
+          adminGet('/admin/events'),
+        ]);
         if (stopped) return;
         // Anyone with a new payment since the last poll gets highlighted.
         const keys = new Map(m.map((x) => [x.email, x.paidAt]));
@@ -119,10 +125,32 @@ function Dashboard({ t }) {
           const news = m.filter((x) => known.current.get(x.email) !== x.paidAt);
           if (news.length) {
             setFresh(new Set(news.map((x) => x.email)));
-            setToasts((ts) => [...ts, ...news.map((x) => ({ id: `${x.email}-${x.paidAt}`, name: x.name }))]);
+            setToasts((ts) => [
+              ...ts,
+              ...news.map((x) => ({ id: `${x.email}-${x.paidAt}`, text: t.newMember(x.name) })),
+            ]);
           }
         }
         known.current = keys;
+        // New ticket sales since the last poll also get a toast.
+        const sold = new Set(ev.flatMap((e) => e.attendees.map((a) => `${e.id}|${a.email}|${a.paidAt}`)));
+        if (knownTickets.current) {
+          const news = ev.flatMap((e) =>
+            e.attendees
+              .filter((a) => !knownTickets.current.has(`${e.id}|${a.email}|${a.paidAt}`))
+              .map((a) => ({ e, a })),
+          );
+          if (news.length)
+            setToasts((ts) => [
+              ...ts,
+              ...news.map(({ e, a }) => ({
+                id: `${e.id}|${a.email}|${a.paidAt}`,
+                text: t.ticketSold(a.name, e.title.es),
+              })),
+            ]);
+        }
+        knownTickets.current = sold;
+        setEvents(ev);
         setStats(s);
         setMembers(m);
         setUpdatedAt(new Date());
@@ -259,10 +287,43 @@ function Dashboard({ t }) {
         )}
       </section>
 
+      {events && (
+        <section className="members admin-events rise" style={{ '--d': '300ms' }}>
+          <div className="members-head">
+            <h2>{t.adminEventsTitle}</h2>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t.colEvent}</th>
+                  <th className="hide-sm">{t.colDate}</th>
+                  <th className="num">{t.colTickets}</th>
+                  <th className="num">{t.colRevenue}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((e, i) => (
+                  <tr key={e.id} style={{ '--i': i }}>
+                    <td>
+                      <span className="m-name">{e.title[t.locale.startsWith('es') ? 'es' : 'en'] ?? e.title.es}</span>
+                      <span className="m-email">{e.place}</span>
+                    </td>
+                    <td className="hide-sm">{shortDate(e.date, t.locale)}</td>
+                    <td className="num">{e.ticketsSold}</td>
+                    <td className="num">{money(e.revenueCents, e.currency, t.locale)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <div className="toasts" aria-live="polite">
         {toasts.map((x) => (
           <Toast key={x.id} onDone={() => dismissToast(x.id)}>
-            {t.newMember(x.name)}
+            {x.text}
           </Toast>
         ))}
       </div>

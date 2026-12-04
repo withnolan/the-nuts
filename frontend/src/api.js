@@ -25,3 +25,21 @@ export async function startCheckout(name, email) {
   if (res.ok && body.url) return { url: body.url };
   return { error: body.error || 'generic', validUntil: body.validUntil };
 }
+
+export async function getEvents() {
+  const res = await fetch(`${API}/public/events`);
+  if (!res.ok) throw new Error(`events ${res.status}`);
+  return res.json();
+}
+
+// The server picks the price: member price if the email is an active member.
+export async function startEventCheckout(eventId, name, email) {
+  const res = await fetch(`${API}/checkout/event`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ eventId, name, email }),
+  });
+  const body = await readJson(res);
+  if (res.ok && body.url) return { url: body.url };
+  return { error: body.error || 'generic' };
+}

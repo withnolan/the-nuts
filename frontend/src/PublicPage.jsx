@@ -4,6 +4,7 @@ import { money, date, dotDate } from './format.js';
 import { courseLabel } from './i18n.js';
 import { Header } from './Header.jsx';
 import { MemberCard } from './MemberCard.jsx';
+import { Events, useEvents } from './Events.jsx';
 
 const NAME_KEY = 'sea:pendingName';
 
@@ -11,24 +12,31 @@ const NAME_KEY = 'sea:pendingName';
 function readReturnStatus() {
   const params = new URLSearchParams(window.location.search);
   const pago = params.get('pago');
+  const evento = params.get('evento');
   if (pago) {
     params.delete('pago');
+    params.delete('evento');
     const rest = params.toString();
     window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
   }
-  return pago === 'ok' || pago === 'cancelado' ? pago : null;
+  return { status: pago === 'ok' || pago === 'cancelado' ? pago : null, eventId: evento };
 }
 
 export default function PublicPage({ t, lang, onToggleLang }) {
   const [settings, setSettings] = useState(null);
   const [settingsError, setSettingsError] = useState(false);
-  const [returned] = useState(readReturnStatus);
+  const [ret] = useState(readReturnStatus);
+  const returned = ret.status;
+  const [events, eventsError] = useEvents();
   // After paying, show the name they typed before leaving for Stripe.
   const [name, setName] = useState(() => (returned ? (sessionStorage.getItem(NAME_KEY) ?? '') : ''));
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null); // { code, validUntil }
-  const paid = returned === 'ok';
+  // Coming back from a ticket purchase shows the ticket message, not the membership one.
+  const ticketPaid = returned === 'ok' && !!ret.eventId;
+  const paid = returned === 'ok' && !ticketPaid;
+  const boughtEvent = ticketPaid ? events?.find((e) => e.id === ret.eventId) : null;
 
   useEffect(() => {
     getSettings()
@@ -72,9 +80,9 @@ export default function PublicPage({ t, lang, onToggleLang }) {
             <p className="eyebrow rise" style={{ '--d': '0ms' }}>
               {settings ? t.course(course) : ' '}
             </p>
-            {paid ? (
+            {paid || ticketPaid ? (
               <h1 className="display rise" style={{ '--d': '60ms' }}>
-                {t.paidOkTitle}
+                {ticketPaid ? t.ticketOkTitle : t.paidOkTitle}
               </h1>
             ) : (
               <h1 className="display">
@@ -89,7 +97,11 @@ export default function PublicPage({ t, lang, onToggleLang }) {
 
             {returned === 'ok' && (
               <p className="notice notice-ok rise" role="status" style={{ '--d': '200ms' }}>
-                {t.paidOk}
+                {ticketPaid
+                  ? boughtEvent
+                    ? t.ticketOk(boughtEvent.title[lang] ?? boughtEvent.title.es)
+                    : t.ticketOkGeneric
+                  : t.paidOk}
               </p>
             )}
             {returned === 'cancelado' && (
@@ -98,7 +110,7 @@ export default function PublicPage({ t, lang, onToggleLang }) {
               </p>
             )}
 
-            {!paid && (
+            {!paid && !ticketPaid && (
               <>
                 <p className="lead rise" style={{ '--d': '220ms' }}>
                   {t.heroLead}
@@ -189,6 +201,16 @@ export default function PublicPage({ t, lang, onToggleLang }) {
             ))}
           </ul>
         )}
+        <Events
+          t={t}
+          lang={lang}
+          events={events}
+          loadError={eventsError}
+          name={name}
+          setName={setName}
+          email={email}
+          setEmail={setEmail}
+        />
       </main>
 
       <footer className="footer">
