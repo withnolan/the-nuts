@@ -34,7 +34,7 @@ The full plan (features, payment flows, data model, scope and demo script) is in
 
 ## Live demo
 
-_TODO: add the deployed URL once it's live._
+**https://main.d9rfy4jjfger3.amplifyapp.com** (Stripe test mode: card `4242 4242 4242 4242`, any future date, any CVC). Admin dashboard: `/admin`.
 
 ## Challenge module
 
