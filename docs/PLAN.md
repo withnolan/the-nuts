@@ -64,8 +64,10 @@ The price is always decided **in the Lambda, never in the browser**, so nobody c
 
 ## 4. Admin dashboard
 
-- **KPI cards:** active members, € from memberships, € from events, memberships expiring in the next 30 days.
-- **Members table:** name, email, status (active or expired), valid until, total spent. Filter by status.
+- **Banner:** "All memberships end on 31 August (X days left)", using the `academicYearEnd` setting. Every membership ends on the same date, so one countdown replaces any "expiring soon" list.
+- **KPI cards:** active members, € from memberships, € from events, **not renewed yet** (members of the previous academic year who haven't paid for the current one).
+- **Members table:** name, email, status (active, not renewed or expired), valid until, total spent. Filter by status.
+- **"Not renewed yet" list:** names and emails, so SEA can remind them to renew.
 - **Events table:** tickets sold, members vs non-members, revenue, total discount given to members.
 - **Highlight stat:** "Members saved €X this year", which shows the membership is worth buying.
 - **Optional:** payments-over-time chart, CSV export for the accountant.
@@ -88,7 +90,11 @@ Amounts are stored in **cents** (integers), as Stripe does.
 
 **Members**: key `email`
 - `name`, `stripeCustomerId`, `joinedAt`, `paidAt`, `validUntil`, `totalSpentCents`
-- Status is derived: active if `validUntil` is in the future.
+- Status is derived from `validUntil`, compared with the current academic year:
+  - **active**: `validUntil` is the end of the current academic year (or later)
+  - **not renewed**: `validUntil` is the end of the *previous* academic year, so they were members last year but haven't paid this year
+  - **expired**: anything older
+- Renewing overwrites `paidAt` and `validUntil`; past payments stay in the Payments table.
 
 **Events**: key `eventId`
 - `name`, `date`, `generalPriceCents`, `memberPriceCents` (optional; otherwise use the default discount), `capacity` (optional)
@@ -142,7 +148,7 @@ What Stripe does for us: hosted payment page, receipts, payment status, card pay
 
 1. **Must have:** membership Checkout → webhook → Members table → dashboard KPIs, behind Cognito.
 2. **Should have:** events with the member-price check.
-3. **Nice to have:** settings screen, "expiring soon" list, chart, CSV export.
+3. **Nice to have:** settings screen, "not renewed yet" list, chart, CSV export.
 
 If time runs out after step 1, there is still a working demo.
 
@@ -154,11 +160,11 @@ If time runs out after step 1, there is still a working demo.
 
 ### Seed data
 
-A few dozen fake members (some active, some expired, some expiring soon), 3–4 events with general and member prices, and a mix of past payments, so the dashboard looks realistic from the start.
+A few dozen fake members (some active this academic year, some from last year who haven't renewed, a few older expired ones), 3–4 events with general and member prices, and a mix of past payments, so the dashboard looks realistic from the start.
 
 ## 10. Demo script (about 2 minutes)
 
-1. Show the admin dashboard (logged in via Cognito): members, income, expiring memberships.
+1. Show the admin dashboard (logged in via Cognito): members, income, who hasn't renewed yet, and the countdown to 31 August.
 2. On a phone, open the public page and click **"Hazte socio"**; pay with the test card.
 3. Back on the dashboard: the new member appears and the KPIs update.
 4. Buy an event ticket with that member's email → the member price is applied automatically.
@@ -168,7 +174,7 @@ A few dozen fake members (some active, some expired, some expiring soon), 3–4 
 ## 11. Known limitations and next steps
 
 - **Member check is an email lookup.** Someone could type a member's email to get the discount. Next step: email a one-time code to confirm ownership before applying the member price.
-- **No automatic renewal.** Next step: "your membership expires soon" email (EventBridge Scheduler + Lambda + SES), or Stripe's own reminders.
+- **No renewal reminders.** Next step: a "renew your membership" email to everyone in the "not renewed yet" list, plus one before 31 August to active members (EventBridge Scheduler + Lambda + SES). Stripe's built-in reminders only cover invoices and subscriptions, not our one-time Checkout payments.
 - **No refunds flow** yet; handled manually in the Stripe dashboard.
 - Possible integrations with other modules: member list from Module 3, events from Module 4.
 

@@ -28,7 +28,7 @@ SEA needs its own online platform. In this hackathon each team picks **one modul
 
 ## What it does
 
-A fees and payments platform for **SEA (Spanish Entrepreneurship Association)**. People can pay a yearly fee to become a **socio** (member), and members get a discount on event tickets. All payments go through **Stripe**, and an admin dashboard shows SEA who has paid, what has been collected and which memberships are about to expire.
+A fees and payments platform for **SEA (Spanish Entrepreneurship Association)**. People can pay a yearly fee to become a **socio** (member), and members get a discount on event tickets. All payments go through **Stripe**, and an admin dashboard shows SEA who has paid, what has been collected and which of last year's members haven't renewed yet.
 
 The full plan (features, payment flows, data model, scope and demo script) is in [`docs/PLAN.md`](docs/PLAN.md).
 
