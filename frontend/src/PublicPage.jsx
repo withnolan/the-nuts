@@ -229,7 +229,7 @@ export default function PublicPage({ t, lang, onToggleLang }) {
         <span>
           SEA<span className="wordmark-dot">.</span> {t.brandFull}
         </span>
-        <a href="/admin">{t.adminLink}</a>
+        <a href={`${import.meta.env.BASE_URL}#/admin`}>{t.adminLink}</a>
       </footer>
     </div>
   );

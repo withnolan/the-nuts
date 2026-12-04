@@ -2,7 +2,9 @@
 
 Hackathon project by team **The Nuts** for the AWS Student Builder Group at UC3M.
 
-> ⚠️ **La demo está desactivada / The demo is offline:** [withnolan.github.io/the-nuts](https://withnolan.github.io/the-nuts/). Los recursos de AWS se borraron después del hackathon (4 de diciembre de 2026). El código sigue aquí y se puede volver a desplegar con la plantilla SAM de [`backend/`](backend/). Puedes ver cómo funcionaba en el [vídeo de la demo](frontend/public/demo.mp4).
+> ⚠️ **La versión en AWS está desactivada / The AWS version is offline.** Borramos los recursos de AWS después del hackathon (4 de diciembre de 2026). El código sigue aquí y se puede volver a desplegar con la plantilla SAM de [`backend/`](backend/).
+>
+> 👉 **Demo que funciona sin AWS / Working demo without AWS: [withnolan.github.io/the-nuts](https://withnolan.github.io/the-nuts/)**. Es la misma web, con los pagos simulados (sin Stripe), los datos guardados en tu navegador y el panel de la junta sin contraseña. Incluye el [vídeo de la versión real](https://withnolan.github.io/the-nuts/demo.mp4).
 >
 > Para cualquier cosa / For anything: **shengyu.chan7@gmail.com** · **100580374@gmail.com** · [LinkedIn](https://linkedin.com/in/shengyu-nolan-chen)
 
@@ -36,7 +38,10 @@ The full plan (features, payment flows, data model, scope and demo script) is in
 
 ## Live demo
 
-**Offline** since 4 December 2026 (AWS resources deleted after the hackathon). Watch the [1-minute demo video](frontend/public/demo.mp4) instead. It was at `https://main.d9rfy4jjfger3.amplifyapp.com` (Stripe test mode).
+The AWS version is **offline** since 4 December 2026 (resources deleted after the hackathon). It was at `https://main.d9rfy4jjfger3.amplifyapp.com` (Stripe test mode).
+
+- **Try it without AWS:** <https://withnolan.github.io/the-nuts/>. Same frontend, built with `npm run build:demo`: a fake backend in the browser (`frontend/src/demo.js`) reuses the real backend rules (academic year, member status, member price). Payments are simulated and data stays in localStorage. To update it, build and copy `frontend/dist` to the `gh-pages` branch.
+- **Video of the real version** (Stripe + AWS): [demo.mp4](https://withnolan.github.io/the-nuts/demo.mp4).
 
 ## Challenge module
 

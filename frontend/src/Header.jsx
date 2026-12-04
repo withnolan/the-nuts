@@ -2,7 +2,7 @@
 export function Header({ t, lang, onToggleLang, children }) {
   return (
     <header className="header">
-      <a className="wordmark" href="/" aria-label={`SEA · ${t.brandFull}`}>
+      <a className="wordmark" href={import.meta.env.BASE_URL} aria-label={`SEA · ${t.brandFull}`}>
         SEA<span className="wordmark-dot">.</span>
         <span className="wordmark-full">{t.brandFull}</span>
       </a>

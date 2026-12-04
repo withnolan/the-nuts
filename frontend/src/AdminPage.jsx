@@ -10,6 +10,9 @@ import { money, date, shortDate, time } from './format.js';
 import { courseLabel } from './i18n.js';
 import { useCountUp } from './motion.js';
 import { Header } from './Header.jsx';
+import { demoAdminGet } from './demo.js';
+
+const DEMO = import.meta.env.VITE_DEMO === 'true'; // GitHub Pages build: no login, fake data
 
 Amplify.configure({
   Auth: {
@@ -34,6 +37,7 @@ const API = import.meta.env.VITE_API_URL;
 
 // Admin calls carry the Cognito ID token; Amplify refreshes it when needed.
 export async function adminGet(path) {
+  if (DEMO) return demoAdminGet(path);
   const token = (await fetchAuthSession()).tokens?.idToken?.toString();
   if (!token) throw Object.assign(new Error('no session'), { status: 401 });
   const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
@@ -54,22 +58,22 @@ export default function AdminPage(props) {
 
 function AdminShell({ t, lang, onToggleLang }) {
   const { authStatus, signOut } = useAuthenticator((c) => [c.authStatus]);
-  const signedIn = authStatus === 'authenticated';
+  const signedIn = DEMO || authStatus === 'authenticated';
   I18n.setLanguage(lang);
   return (
     <div className={`page ${signedIn ? 'paper' : 'login-page'}`}>
       <Header t={t} lang={lang} onToggleLang={onToggleLang}>
-        <a className="btn-ghost hide-sm" href="/">
+        <a className="btn-ghost hide-sm" href={import.meta.env.BASE_URL}>
           {t.viewSite}
         </a>
-        {signedIn && (
+        {signedIn && !DEMO && (
           <button type="button" className="btn-ghost" onClick={signOut}>
             {t.signOut}
           </button>
         )}
       </Header>
       {/* While Amplify checks for a saved session, show nothing instead of flashing the login. */}
-      {authStatus === 'configuring' ? null : signedIn ? (
+      {!DEMO && authStatus === 'configuring' ? null : signedIn ? (
         <Dashboard t={t} />
       ) : (
         <main className="login">

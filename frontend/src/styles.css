@@ -1594,3 +1594,8 @@ html {
 .aev-list.is-open ul { margin-top: 0.6rem; }
 .small { font-size: 0.82rem; }
 @media (max-width: 640px) { .search { min-width: 0; width: 100%; margin: 0; order: 3; } }
+
+/* GitHub Pages demo banner */
+.demo-banner { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: center; padding: 10px 18px; background: #16130f; color: #ece8e1; font-size: 13.5px; line-height: 1.4; text-align: center; }
+.demo-banner a, .demo-banner button { color: #ff8a4c; font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.demo-banner a:hover, .demo-banner button:hover, .demo-banner a:focus-visible, .demo-banner button:focus-visible { color: #fff; }
