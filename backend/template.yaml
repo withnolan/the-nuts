@@ -56,7 +56,7 @@ Resources:
       Name: the-nuts
       Platform: WEB
       CustomRules: # single-page app: send every page route to index.html
-        - Source: '</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp)$)([^.]+$)/>'
+        - Source: '</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp|mp4)$)([^.]+$)/>'
           Target: /index.html
           Status: '200'
 
